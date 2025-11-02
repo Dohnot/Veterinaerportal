@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Django-spezifisch
+*.sqlite3
+db.sqlite3
+/static
+/media
+
+# Betriebssystem-Dateien
+.DS_Store

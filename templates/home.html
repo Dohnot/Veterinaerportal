@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <h1>Willkommen</h1>
+    <p>Portal für Ausnahmegenehmigungen zum Tiertransport (MVP).</p>
+  </div>
+  <div class="col-md-4">
+    <h5>Neueste Anträge</h5>
+    <ul class="list-group">
+      {% for a in recent %}
+        <li class="list-group-item">
+          <a href="{% url 'antrag_detail' a.pk %}">{{ a.tierart }}</a>
+          <span class="badge bg-secondary float-end">{{ a.status }}</span>
+        </li>
+      {% empty %}
+        <li class="list-group-item">Keine Anträge</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}
