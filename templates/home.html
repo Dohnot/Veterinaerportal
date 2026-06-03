@@ -1,22 +1,39 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="row">
-  <div class="col-md-8">
-    <h1>Willkommen</h1>
-    <p>Portal für Ausnahmegenehmigungen zum Tiertransport (MVP).</p>
+<div class="p-5 mb-4 bg-white rounded-3 shadow-sm">
+  <h1 class="display-6">Portal für Tiertransport-Ausnahmegenehmigungen</h1>
+  <p class="lead">
+    Beantragen Sie die Beprobung und den Transport von Schlachtgeflügel im Krisenfall.
+    Das Portal koordiniert automatisch Beprobung, Laborergebnis und die Zustimmungen
+    aller beteiligten Landkreise – und erstellt am Ende die druckbare Ausnahmegenehmigung.
+  </p>
+  {% if user.is_authenticated %}
+    <a class="btn btn-success btn-lg" href="{% url 'antrag_neu' %}">Neuen Antrag stellen</a>
+    <a class="btn btn-outline-primary btn-lg" href="{% url 'meine_antraege' %}">Meine Anträge</a>
+  {% else %}
+    <a class="btn btn-primary btn-lg" href="{% url 'login' %}">Anmelden</a>
+    <a class="btn btn-outline-secondary btn-lg" href="{% url 'register' %}">Registrieren</a>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">1. Antrag &amp; Beprobung</h5>
+      <p class="card-text">Erfassen Sie Betrieb, Verladeort, Ziel, Tiere und Fahrzeuge. Die Beprobung wird angestoßen.</p>
+    </div></div>
   </div>
   <div class="col-md-4">
-    <h5>Neueste Anträge</h5>
-    <ul class="list-group">
-      {% for a in recent %}
-        <li class="list-group-item">
-          <a href="{% url 'antrag_detail' a.pk %}">{{ a.tierart }}</a>
-          <span class="badge bg-secondary float-end">{{ a.status }}</span>
-        </li>
-      {% empty %}
-        <li class="list-group-item">Keine Anträge</li>
-      {% endfor %}
-    </ul>
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">2. Behörden-Zustimmung</h5>
+      <p class="card-text">Alle berührten Landkreise erhalten automatisch einen Entscheidungslink per E-Mail.</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <h5 class="card-title">3. Genehmigung &amp; Rechnung</h5>
+      <p class="card-text">Liegt ein negatives Laborergebnis vor und stimmen alle zu, entsteht automatisch die Genehmigung.</p>
+    </div></div>
   </div>
 </div>
 {% endblock %}

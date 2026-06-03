@@ -1,15 +1,131 @@
 {% extends 'base.html' %}
+{% block title %}Antrag #{{ antrag.pk }} · Veterinärportal{% endblock %}
 {% block content %}
-<h2>Antrag #{{ antrag.pk }}</h2>
-<dl class="row">
-  <dt class="col-sm-3">Antragsteller</dt><dd class="col-sm-9">{{ antrag.antragsteller.username }}</dd>
-  <dt class="col-sm-3">Tierart</dt><dd class="col-sm-9">{{ antrag.tierart }}</dd>
-  <dt class="col-sm-3">Anzahl</dt><dd class="col-sm-9">{{ antrag.anzahl }}</dd>
-  <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ antrag.status }}</dd>
-  <dt class="col-sm-3">Begründung</dt><dd class="col-sm-9"><pre>{{ antrag.grund }}</pre></dd>
-</dl>
-<a class="btn btn-secondary" href="{% url 'antrag_pdf' antrag.pk %}">PDF erstellen</a>
-{% if user.is_staff and antrag.status != 'genehmigt' %}
-  <a class="btn btn-success" href="{% url 'genehmigen' antrag.pk %}">Genehmigen</a>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Antrag #{{ antrag.pk }}</h2>
+  {% include "_status_badge.html" with status=antrag.status label=antrag.get_status_display %}
+</div>
+
+<div class="row g-4">
+  {# ---- Linke Spalte: Stammdaten ------------------------------------- #}
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header">Antrags- und Transportdaten</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Antragsteller</dt><dd class="col-sm-8">{{ antrag.antragsteller.get_username }}</dd>
+          <dt class="col-sm-4">Betrieb</dt><dd class="col-sm-8">{{ antrag.betrieb_name }}</dd>
+          <dt class="col-sm-4">Betriebsnummer</dt><dd class="col-sm-8">{{ antrag.betriebsnummer }}</dd>
+          <dt class="col-sm-4">Betriebsadresse</dt><dd class="col-sm-8">{{ antrag.betrieb_adresse|linebreaksbr }}</dd>
+          <dt class="col-sm-4">Verladeort</dt><dd class="col-sm-8">{{ antrag.verladeort_adresse|linebreaksbr }}<br><span class="text-muted small">{{ antrag.verladeort_landkreis }}</span></dd>
+          <dt class="col-sm-4">Ziel</dt><dd class="col-sm-8">{{ antrag.zieladresse|linebreaksbr }}<br><span class="text-muted small">{{ antrag.ziel_landkreis }}</span></dd>
+          <dt class="col-sm-4">Durchfahrt</dt><dd class="col-sm-8">{% for lk in antrag.durchfahrt_landkreise.all %}{{ lk }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt class="col-sm-4">Tierart / Anzahl</dt><dd class="col-sm-8">{{ antrag.tierart }} / {{ antrag.anzahl }}</dd>
+          <dt class="col-sm-4">Fahrtstrecke</dt><dd class="col-sm-8">{{ antrag.fahrtstrecke|linebreaksbr|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Fahrzeuge</div>
+      <ul class="list-group list-group-flush">
+        {% for fz in antrag.fahrzeuge.all %}
+          <li class="list-group-item"><strong>{{ fz.kennzeichen }}</strong>
+            {% if fz.fahrzeugtyp %}<span class="text-muted">· {{ fz.fahrzeugtyp }}</span>{% endif %}
+            {% if fz.fahrer_name %}<span class="text-muted">· Fahrer: {{ fz.fahrer_name }}</span>{% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Keine Fahrzeuge erfasst.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  {# ---- Rechte Spalte: Workflow-Status ------------------------------- #}
+  <div class="col-lg-5">
+    {# Beprobung #}
+    <div class="card mb-3">
+      <div class="card-header">Beprobung &amp; Labor</div>
+      <div class="card-body">
+        {% with b=antrag.beprobung %}
+          <p class="mb-1">Status: <strong>{{ b.get_status_display }}</strong></p>
+          <p class="mb-1">Ergebnis:
+            {% if b.ergebnis == 'negativ' %}<span class="badge bg-success">negativ</span>
+            {% elif b.ergebnis == 'positiv' %}<span class="badge bg-danger">positiv</span>
+            {% else %}<span class="badge bg-secondary">ausstehend</span>{% endif %}
+          </p>
+          {% if b.labor_name %}<p class="mb-0 small text-muted">Labor: {{ b.labor_name }}</p>{% endif %}
+        {% endwith %}
+
+        {# Laborergebnis-Erfassung nur für Sachbearbeiter #}
+        {% if ist_sachbearbeiter and labor_form %}
+          <hr>
+          <form method="post" action="{% url 'laborergebnis_erfassen' antrag.pk %}">
+            {% csrf_token %}
+            {% for feld in labor_form %}
+              <div class="mb-2">
+                <label class="form-label small">{{ feld.label }}</label>{{ feld }}
+              </div>
+            {% endfor %}
+            <button class="btn btn-sm btn-primary">Laborergebnis speichern</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Zustimmungen #}
+    <div class="card mb-3">
+      <div class="card-header">Behörden-Zustimmungen</div>
+      <ul class="list-group list-group-flush">
+        {% for z in antrag.zustimmungen.all %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ z.landkreis }} <span class="text-muted small">({{ z.get_rolle_display }})</span>
+              {% if z.per_generalgenehmigung %}<span class="badge bg-info text-dark">Generalgenehmigung</span>{% endif %}
+            </span>
+            {% if z.status == 'zugestimmt' %}<span class="badge bg-success">zugestimmt</span>
+            {% elif z.status == 'abgelehnt' %}<span class="badge bg-danger">abgelehnt</span>
+            {% else %}<span class="badge bg-warning text-dark">offen</span>{% endif %}
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Keine beteiligten Behörden.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {# Genehmigung / Rechnung #}
+    {% if antrag.status == 'genehmigt' %}
+      <div class="card mb-3 border-success">
+        <div class="card-header bg-success text-white">Ausnahmegenehmigung erteilt</div>
+        <div class="card-body">
+          <p class="mb-2">Nummer: <strong>{{ antrag.genehmigungsnummer }}</strong></p>
+          <a class="btn btn-success" href="{% url 'antrag_pdf' antrag.pk %}">📄 Genehmigung als PDF</a>
+          {% if antrag.rechnung %}
+            <p class="mt-3 mb-0 small text-muted">Rechnung {{ antrag.rechnung.rechnungsnummer }}: {{ antrag.rechnung.betrag }} EUR
+              ({% if antrag.rechnung.bezahlt %}bezahlt{% else %}offen{% endif %})</p>
+          {% endif %}
+        </div>
+      </div>
+    {% elif antrag.status == 'abgelehnt' %}
+      <div class="alert alert-danger">
+        <strong>Abgelehnt.</strong><br>{{ antrag.abgelehnt_grund }}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ---- Audit-Log / Vorgangshistorie (für Sachbearbeiter) -------------- #}
+{% if ist_sachbearbeiter %}
+  <div class="card mt-3">
+    <div class="card-header">Vorgangshistorie</div>
+    <ul class="list-group list-group-flush">
+      {% for e in antrag.ereignisse.all %}
+        <li class="list-group-item small">
+          <span class="text-muted">{{ e.zeitpunkt|date:"d.m.Y H:i" }}</span> ·
+          <span class="badge bg-light text-dark">{{ e.akteur }}</span> {{ e.beschreibung }}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
 {% endif %}
 {% endblock %}
