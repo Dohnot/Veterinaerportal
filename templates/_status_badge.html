@@ -1,0 +1,13 @@
+{% comment %}
+Wiederverwendbares Status-Badge. Erwartet die Variablen `status` (interner
+Wert) und `label` (Anzeigetext). Mappt den Status auf eine Bootstrap-Farbe.
+{% endcomment %}
+{% if status == 'genehmigt' %}
+  <span class="badge bg-success">{{ label }}</span>
+{% elif status == 'abgelehnt' %}
+  <span class="badge bg-danger">{{ label }}</span>
+{% elif status == 'eingegangen' or status == 'in_pruefung' %}
+  <span class="badge bg-secondary">{{ label }}</span>
+{% else %}
+  <span class="badge bg-warning text-dark">{{ label }}</span>
+{% endif %}

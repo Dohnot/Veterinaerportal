@@ -1,2 +1,12 @@
-Django>=4.2
-reportlab
+# Web-Framework
+Django>=4.2,<5.1
+# PDF-Erzeugung der Genehmigungen
+reportlab>=4.0
+# WSGI-Server für Produktion (hinter nginx)
+gunicorn>=21.2
+# PostgreSQL-Treiber (Produktion/Docker)
+psycopg2-binary>=2.9
+# Liefert statische Dateien performant aus Gunicorn aus
+whitenoise>=6.6
+# Optionales Laden einer .env-Datei für lokale Konfiguration
+python-dotenv>=1.0

@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Behörden-Entscheidung · Veterinärportal{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h2 class="mb-3">Zustimmung zum Tiertransport</h2>
+    <p class="text-muted">
+      Behörde: <strong>{{ zustimmung.landkreis }}</strong> ·
+      Rolle: <strong>{{ zustimmung.get_rolle_display }}</strong>
+    </p>
+
+    {# Vorgangsübersicht für die entscheidende Behörde #}
+    <div class="card mb-4">
+      <div class="card-header">Vorgang #{{ antrag.pk }}</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Betrieb</dt><dd class="col-sm-8">{{ antrag.betrieb_name }} ({{ antrag.betriebsnummer }})</dd>
+          <dt class="col-sm-4">Tierart / Anzahl</dt><dd class="col-sm-8">{{ antrag.tierart }} / {{ antrag.anzahl }}</dd>
+          <dt class="col-sm-4">Verladeort</dt><dd class="col-sm-8">{{ antrag.verladeort_adresse|linebreaksbr }} ({{ antrag.verladeort_landkreis }})</dd>
+          <dt class="col-sm-4">Ziel</dt><dd class="col-sm-8">{{ antrag.zieladresse|linebreaksbr }} ({{ antrag.ziel_landkreis }})</dd>
+          <dt class="col-sm-4">Fahrzeuge</dt>
+          <dd class="col-sm-8">{% for fz in antrag.fahrzeuge.all %}{{ fz.kennzeichen }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+        </dl>
+      </div>
+    </div>
+
+    {% if bereits_entschieden %}
+      {# Schutz vor erneuter/abweichender Entscheidung #}
+      <div class="alert {% if zustimmung.status == 'zugestimmt' %}alert-success{% else %}alert-danger{% endif %}">
+        Sie haben diesen Vorgang bereits am
+        {{ zustimmung.entschieden_am|date:"d.m.Y H:i" }} Uhr
+        <strong>{{ zustimmung.get_status_display|lower }}</strong>.
+        {% if zustimmung.kommentar %}<br>Kommentar: {{ zustimmung.kommentar }}{% endif %}
+      </div>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">{{ form.kommentar.label }}</label>
+          {{ form.kommentar }}
+        </div>
+        {# Zwei Submit-Buttons – der Name entscheidet über Zustimmung/Ablehnung #}
+        <button type="submit" name="zustimmen" value="1" class="btn btn-success btn-lg">✓ Zustimmen</button>
+        <button type="submit" name="ablehnen" value="1" class="btn btn-danger btn-lg">✗ Ablehnen</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard · Veterinärportal{% endblock %}
+{% block content %}
+<h2 class="mb-3">Amts-Dashboard</h2>
+
+{# ---- Kennzahlen-Kacheln ------------------------------------------------ #}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card text-bg-warning"><div class="card-body">
+      <h6 class="card-subtitle mb-2">Offen / in Bearbeitung</h6>
+      <p class="display-6 mb-0">{{ kennzahlen.offen }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-bg-success"><div class="card-body">
+      <h6 class="card-subtitle mb-2">Genehmigt</h6>
+      <p class="display-6 mb-0">{{ kennzahlen.genehmigt }}</p>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-bg-danger"><div class="card-body">
+      <h6 class="card-subtitle mb-2">Abgelehnt</h6>
+      <p class="display-6 mb-0">{{ kennzahlen.abgelehnt }}</p>
+    </div></div>
+  </div>
+</div>
+
+{# ---- Statusfilter ------------------------------------------------------ #}
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <select name="status" class="form-select" onchange="this.form.submit()">
+      <option value="">Alle Status</option>
+      {% for wert, label in status_choices %}
+        <option value="{{ wert }}" {% if wert == aktiver_status %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Zurücksetzen</a></div>
+</form>
+
+{# ---- Vorgangstabelle --------------------------------------------------- #}
+<table class="table table-hover bg-white align-middle">
+  <thead class="table-light">
+    <tr><th>#</th><th>Betrieb</th><th>Route</th><th>Tiere</th><th>Labor</th><th>Zustimmungen</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for a in antraege %}
+      <tr>
+        <td>{{ a.pk }}</td>
+        <td>{{ a.betrieb_name }}<br><span class="small text-muted">{{ a.erstellt_am|date:"d.m.Y H:i" }}</span></td>
+        <td class="small">{{ a.verladeort_landkreis }} → {{ a.ziel_landkreis }}</td>
+        <td>{{ a.anzahl }} {{ a.tierart }}</td>
+        <td>
+          {% with b=a.beprobung %}
+            {% if b.ergebnis == 'negativ' %}<span class="badge bg-success">neg.</span>
+            {% elif b.ergebnis == 'positiv' %}<span class="badge bg-danger">pos.</span>
+            {% else %}<span class="badge bg-secondary">offen</span>{% endif %}
+          {% endwith %}
+        </td>
+        <td class="small">
+          {% for z in a.zustimmungen.all %}
+            {% if z.status == 'zugestimmt' %}<span class="text-success">●</span>
+            {% elif z.status == 'abgelehnt' %}<span class="text-danger">●</span>
+            {% else %}<span class="text-warning">●</span>{% endif %}
+          {% endfor %}
+        </td>
+        <td>{% include "_status_badge.html" with status=a.status label=a.get_status_display %}</td>
+        <td><a class="btn btn-sm btn-primary" href="{% url 'antrag_detail' a.pk %}">Öffnen</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8" class="text-center text-muted">Keine Vorgänge.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

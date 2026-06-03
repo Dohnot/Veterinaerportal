@@ -5,6 +5,7 @@ __pycache__/
 *.pyd
 .Python
 venv/
+.venv/
 env/
 pip-log.txt
 pip-delete-this-directory.txt
@@ -13,7 +14,11 @@ pip-delete-this-directory.txt
 *.sqlite3
 db.sqlite3
 /static
+/staticfiles
 /media
+
+# Lokale Konfiguration / Secrets
+.env
 
 # Betriebssystem-Dateien
 .DS_Store

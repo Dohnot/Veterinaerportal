@@ -1,9 +1,82 @@
 {% extends 'base.html' %}
+{% block title %}Neuer Antrag · Veterinärportal{% endblock %}
 {% block content %}
-<h2>Neuer Transportantrag</h2>
+<h2 class="mb-3">Neuer Transportantrag</h2>
+
 <form method="post" novalidate>
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit" class="btn btn-success">Antrag einreichen</button>
+
+  {# --- Antragsdaten ------------------------------------------------------ #}
+  <div class="card mb-4">
+    <div class="card-header">Antrags- und Transportdaten</div>
+    <div class="card-body">
+      {% for feld in form %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ feld.id_for_label }}">{{ feld.label }}</label>
+          {{ feld }}
+          {% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}
+          {% for fehler in feld.errors %}<div class="text-danger small">{{ fehler }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# --- Fahrzeuge (Inline-Formset) ---------------------------------------- #}
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Fahrzeuge</span>
+      <button type="button" class="btn btn-sm btn-outline-primary" id="fahrzeug-hinzufuegen">+ Fahrzeug</button>
+    </div>
+    <div class="card-body">
+      {{ formset.management_form }}
+      {% for fehler in formset.non_form_errors %}<div class="text-danger small">{{ fehler }}</div>{% endfor %}
+      <div id="fahrzeug-formset">
+        {% for fz in formset %}
+          <div class="row g-2 align-items-end mb-2 fahrzeug-zeile border-bottom pb-2">
+            {{ fz.id }}
+            <div class="col-md-4">
+              <label class="form-label small">Kennzeichen</label>{{ fz.kennzeichen }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small">Fahrzeugtyp</label>{{ fz.fahrzeugtyp }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Fahrer</label>{{ fz.fahrer_name }}
+            </div>
+            <div class="col-md-1">
+              {% if fz.instance.pk %}{{ fz.DELETE }} <span class="small">Entf.</span>{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-success btn-lg">Antrag einreichen</button>
+  <a href="{% url 'meine_antraege' %}" class="btn btn-link">Abbrechen</a>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Dynamisches Hinzufügen weiterer Fahrzeugzeilen: Wir klonen die erste Zeile,
+// leeren die Felder und erhöhen den TOTAL_FORMS-Zähler des Django-Formsets,
+// indem wir den Formular-Index (__prefix__/Nummer) in name/id hochzählen.
+(function () {
+  const container = document.getElementById('fahrzeug-formset');
+  const totalForms = document.getElementById('id_fahrzeuge-TOTAL_FORMS');
+  document.getElementById('fahrzeug-hinzufuegen').addEventListener('click', function () {
+    const index = parseInt(totalForms.value, 10);
+    const vorlage = container.querySelector('.fahrzeug-zeile');
+    const neu = vorlage.cloneNode(true);
+    neu.querySelectorAll('input, select').forEach(function (el) {
+      if (el.name) el.name = el.name.replace(/-\d+-/, '-' + index + '-');
+      if (el.id) el.id = el.id.replace(/-\d+-/, '-' + index + '-');
+      if (el.type !== 'hidden') el.value = '';
+    });
+    container.appendChild(neu);
+    totalForms.value = index + 1;
+  });
+})();
+</script>
 {% endblock %}
